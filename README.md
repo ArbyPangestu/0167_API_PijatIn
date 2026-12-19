@@ -42,15 +42,19 @@ Berikut adalah linimasa pengembangan backend PijatIn berdasarkan riwayat git com
 - **Server dan Koneksi Database** (`5921585`, `00e5f3f`): pool koneksi mysql2, server Express, endpoint `/health`, dan router `/api/v1`.
 - **Pondasi Error dan Validasi** (`eaaf396`, `f60bf86`, `6be57ac`): class ErrorAplikasi, konstanta peran, aturan validasi umum (email, password, nama, nomor WhatsApp, alamat, dan tautan Google Maps), serta penanganan error terpusat.
 - **Sistem Autentikasi** (`fbdd195`, `ee570b8`, `4b1412d`, `8011b17`): register Pelanggan, login dengan access token JWT dan refresh token (disimpan sebagai hash SHA-256), pembaruan token, profil akun, logout, serta middleware verifikasi token (401) dan peran (403).
+- **Konstanta dan Validasi Lanjutan** (`944481a`, `a574db3`): konstanta gender, status terapis, status jadwal, status pesanan, dan jam sesi, serta validasi angka bulat, tanggal, pilihan, kata kunci pencarian, dan id.
+- **Kelola Layanan** (`1cc6f65`, `17d8408`, `ed36dc9`): CRUDS layanan dengan nama unik, pencarian berdasarkan nama, tarif terkunci selama ada pesanan aktif, dan penolakan hapus layanan yang pernah dipesan. Tambah, ubah, dan hapus hanya untuk Admin.
+- **Kelola Terapis** (`ff7965c`, `2725d82`, `ffd8b33`): CRUDS terapis khusus Admin dengan status awal aktif, pencarian nama, filter gender dan status, serta penolakan hapus terapis yang sudah memiliki jadwal.
+- **Kelola Jadwal** (`7489e89`, `7c02223`, `8b874a7`): CRUDS jadwal oleh Admin dengan jam sesi 08.00 sampai 18.00, penolakan waktu yang sudah lewat, jadwal bentrok, dan terapis nonaktif, serta daftar jadwal tersedia untuk Pelanggan dengan filter tanggal dan gender.
 
 ## 5. Status Fitur
 | Fitur | Status |
 |---|---|
 | Setup proyek dan basis data | Selesai |
 | Autentikasi (register, login, refresh token, profil, logout) | Selesai |
-| Kelola Layanan | Belum dikerjakan |
-| Kelola Terapis | Belum dikerjakan |
-| Kelola Jadwal | Belum dikerjakan |
+| Kelola Layanan | Selesai (aturan tarif terkunci dan hapus layanan yang pernah dipesan diuji bersama fitur Pemesanan) |
+| Kelola Terapis | Selesai |
+| Kelola Jadwal | Selesai (aturan ubah dan hapus jadwal yang sudah dipesan diuji bersama fitur Pemesanan) |
 | Pemesanan Layanan | Belum dikerjakan |
 | Kelola Pengguna dan Profil | Belum dikerjakan |
 
@@ -65,3 +69,19 @@ Format respons: `{ "success": true/false, "message": "...", "data": ... }`
 | POST | `/api/v1/auth/refresh` | Umum | Access token baru dari refresh token |
 | GET | `/api/v1/auth/profil` | Login | Data akun yang sedang login |
 | POST | `/api/v1/auth/logout` | Login | Menghapus refresh token |
+| GET | `/api/v1/layanan?cari=` | Login | Daftar dan pencarian layanan |
+| GET | `/api/v1/layanan/:id` | Login | Detail layanan |
+| POST | `/api/v1/layanan` | Admin | Tambah layanan |
+| PUT | `/api/v1/layanan/:id` | Admin | Ubah layanan |
+| DELETE | `/api/v1/layanan/:id` | Admin | Hapus layanan |
+| GET | `/api/v1/terapis?cari=&gender=&status=` | Admin | Daftar, pencarian, dan filter terapis |
+| GET | `/api/v1/terapis/:id` | Admin | Detail terapis |
+| POST | `/api/v1/terapis` | Admin | Tambah terapis (status awal aktif) |
+| PUT | `/api/v1/terapis/:id` | Admin | Ubah nama, gender, dan status terapis |
+| DELETE | `/api/v1/terapis/:id` | Admin | Hapus terapis yang belum memiliki jadwal |
+| GET | `/api/v1/jadwal?tanggal=&gender=&status=` | Admin | Seluruh jadwal, urut tanggal dan jam |
+| GET | `/api/v1/jadwal/tersedia?tanggal=&gender=` | Pelanggan | Jadwal tersedia yang belum lewat dari terapis aktif |
+| GET | `/api/v1/jadwal/:id` | Admin | Detail jadwal |
+| POST | `/api/v1/jadwal` | Admin | Tambah jadwal (terapis, tanggal, jam) |
+| PUT | `/api/v1/jadwal/:id` | Admin | Ubah jadwal yang tersedia dan belum pernah dipesan |
+| DELETE | `/api/v1/jadwal/:id` | Admin | Hapus jadwal yang tersedia dan belum pernah dipesan |
