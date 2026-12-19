@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const express = require('express');
 const pool = require('./config/database');
 const routesV1 = require('./routes/v1');
+const ErrorAplikasi = require('./utils/ErrorAplikasi');
 
 const app = express();
 app.use(express.json());
@@ -23,11 +24,16 @@ app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Endpoint tidak ditemukan', data: null });
 });
 
-// Body JSON tidak valid atau kesalahan lain di server
+// Penanganan error dari service, body JSON tidak valid, dan kesalahan server
 app.use((err, req, res, next) => {
-  const status = err.status === 400 ? 400 : 500;
-  const message = status === 400 ? 'Format data tidak valid' : 'Terjadi kesalahan pada server';
-  res.status(status).json({ success: false, message, data: null });
+  if (err instanceof ErrorAplikasi) {
+    return res.status(err.status).json({ success: false, message: err.message, data: null });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, message: 'Format data tidak valid', data: null });
+  }
+  console.error(err);
+  res.status(500).json({ success: false, message: 'Terjadi kesalahan pada server', data: null });
 });
 
 const PORT = process.env.PORT;
