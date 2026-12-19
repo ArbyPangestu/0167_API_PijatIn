@@ -10,7 +10,13 @@ const BATAS = {
   ALAMAT_MIN: 10,
   ALAMAT_MAKS: 500,
   LINK_MAPS_MAKS: 255,
-  KATA_CARI_MAKS: 100
+  KATA_CARI_MAKS: 100,
+  DESKRIPSI_MIN: 10,
+  DESKRIPSI_MAKS: 500,
+  DURASI_MIN: 1,
+  DURASI_MAKS: 90,
+  TARIF_MIN: 1,
+  TARIF_MAKS: 10000000
 };
 
 // Pola teks yang diizinkan
@@ -21,7 +27,10 @@ const POLA = {
   ADA_ANGKA: /[0-9]/,
   ADA_SPASI: /\s/,
   WHATSAPP: /^(08|62)[0-9]+$/,
-  ALAMAT: /^[A-Za-z0-9 .,\/\-\r\n]+$/
+  ALAMAT: /^[A-Za-z0-9 .,\/\-\r\n]+$/,
+  ANGKA: /^[0-9]+$/,
+  ID: /^[1-9][0-9]*$/,
+  TANGGAL: /^\d{4}-\d{2}-\d{2}$/
 };
 
 // Host tautan Google Maps yang diterima
@@ -29,6 +38,12 @@ const HOST_MAPS = ['maps.app.goo.gl', 'maps.google.com', 'goo.gl', 'google.com',
 
 // Merapikan teks: membuang spasi di awal/akhir dan spasi ganda
 const rapikan = (nilai) => (typeof nilai === 'string' ? nilai.trim().replace(/ {2,}/g, ' ') : '');
+
+// Mengubah angka menjadi format ribuan Indonesia, contoh 10.000.000
+const formatAngka = (angka) => Number(angka).toLocaleString('id-ID');
+
+// Pola LIKE untuk pencarian, karakter % dan _ dianggap teks biasa
+const polaCari = (kata) => `%${kata.replace(/[\\%_]/g, '\\$&')}%`;
 
 // Mengirim respons 400 dengan pesan validasi
 const tolak = (res, message) => res.status(400).json({ success: false, message, data: null });
@@ -66,7 +81,7 @@ const cekNama = (nama, label = 'Nama') => {
 // Validasi nomor WhatsApp: angka 10-15 digit, diawali 08 atau 62
 const cekWhatsapp = (nomor) => {
   if (!nomor) return 'Nomor WhatsApp wajib diisi';
-  if (!/^[0-9]+$/.test(nomor)) return 'Nomor WhatsApp hanya boleh berisi angka';
+  if (!POLA.ANGKA.test(nomor)) return 'Nomor WhatsApp hanya boleh berisi angka';
   if (nomor.length < BATAS.WHATSAPP_MIN || nomor.length > BATAS.WHATSAPP_MAKS) {
     return `Nomor WhatsApp harus ${BATAS.WHATSAPP_MIN} sampai ${BATAS.WHATSAPP_MAKS} digit`;
   }
@@ -109,10 +124,51 @@ const cekPilihan = (nilai, daftar, label) => {
   return null;
 };
 
+// Validasi teks bebas dengan batas panjang (contoh: deskripsi)
+const cekTeks = (teks, label, min, maks) => {
+  if (!teks) return `${label} wajib diisi`;
+  if (teks.length < min || teks.length > maks) return `${label} harus ${min} sampai ${maks} karakter`;
+  return null;
+};
+
+// Validasi bilangan bulat dalam rentang tertentu
+const cekAngkaBulat = (nilai, label, min, maks, satuan = '') => {
+  if (nilai === undefined || nilai === null || nilai === '') return `${label} wajib diisi`;
+  if (!POLA.ANGKA.test(String(nilai))) return `${label} harus berupa angka bulat`;
+  const angka = Number(nilai);
+  if (angka < min || angka > maks) {
+    return `${label} harus ${formatAngka(min)} sampai ${formatAngka(maks)}${satuan ? ` ${satuan}` : ''}`;
+  }
+  return null;
+};
+
+// Validasi tanggal format YYYY-MM-DD dan tanggal kalender yang benar
+const cekTanggal = (tanggal) => {
+  if (!tanggal) return 'Tanggal wajib diisi';
+  if (!POLA.TANGGAL.test(tanggal)) return 'Format tanggal harus YYYY-MM-DD';
+  const [tahun, bulan, hari] = tanggal.split('-').map(Number);
+  const cek = new Date(Date.UTC(tahun, bulan - 1, hari));
+  if (cek.getUTCFullYear() !== tahun || cek.getUTCMonth() !== bulan - 1 || cek.getUTCDate() !== hari) {
+    return 'Tanggal tidak valid';
+  }
+  return null;
+};
+
+// Validasi kata kunci pencarian
+const cekKataCari = (kata) =>
+  kata.length > BATAS.KATA_CARI_MAKS ? `Kata kunci pencarian maksimal ${BATAS.KATA_CARI_MAKS} karakter` : null;
+
+// Middleware validasi id pada URL (bilangan bulat positif)
+const validasiId = (req, res, next) => {
+  if (!POLA.ID.test(String(req.params.id))) return tolak(res, 'ID tidak valid');
+  next();
+};
+
 module.exports = {
   BATAS,
   POLA,
   rapikan,
+  polaCari,
   tolak,
   cekEmail,
   cekPassword,
@@ -120,5 +176,10 @@ module.exports = {
   cekWhatsapp,
   cekAlamat,
   cekLinkMaps,
-  cekPilihan
+  cekPilihan,
+  cekTeks,
+  cekAngkaBulat,
+  cekTanggal,
+  cekKataCari,
+  validasiId
 };
