@@ -8,7 +8,7 @@ REST API untuk aplikasi **PijatIn**, aplikasi Android pemesanan layanan pijat pa
 
 ## 1. Teknologi
 - Node.js dan Express.js
-- MySQL 8 (Laragon) dengan paket mysql2 (prepared statement)
+- MySQL 8 (Laragon) dengan paket mysql2 (prepared statement dan transaksi)
 - jsonwebtoken untuk access token JWT (15 menit) dan refresh token (7 hari)
 - bcrypt untuk hash password dan dotenv untuk konfigurasi
 
@@ -36,7 +36,7 @@ Akun Admin awal: `admin@pijatin.com` / `Admin12345`
 ## 4. Progress Mingguan (Weekly Progress)
 Berikut adalah linimasa pengembangan backend PijatIn berdasarkan riwayat git commit:
 
-### Minggu 1 (19 - 20 Desember 2026)
+### Minggu 1 (19 Desember 2026)
 - **Inisialisasi dan Setup Proyek** (`7ebddd9`, `c0b490b`): package.json dengan paket express, mysql2, jsonwebtoken, bcrypt, dan dotenv, file .gitignore, serta contoh konfigurasi `.env.example`.
 - **Skema Basis Data** (`2d8a78d`, `4795f4a`): skrip `pijatin.sql` berisi tabel users, services, therapists, schedules, bookings, dan refresh_tokens, serta seed akun Admin pertama.
 - **Server dan Koneksi Database** (`5921585`, `00e5f3f`): pool koneksi mysql2, server Express, endpoint `/health`, dan router `/api/v1`.
@@ -47,16 +47,21 @@ Berikut adalah linimasa pengembangan backend PijatIn berdasarkan riwayat git com
 - **Kelola Terapis** (`ff7965c`, `2725d82`, `ffd8b33`): CRUDS terapis khusus Admin dengan status awal aktif, pencarian nama, filter gender dan status, serta penolakan hapus terapis yang sudah memiliki jadwal.
 - **Kelola Jadwal** (`7489e89`, `7c02223`, `8b874a7`): CRUDS jadwal oleh Admin dengan jam sesi 08.00 sampai 18.00, penolakan waktu yang sudah lewat, jadwal bentrok, dan terapis nonaktif, serta daftar jadwal tersedia untuk Pelanggan dengan filter tanggal dan gender.
 
+### Minggu 2 (30 Desember 2026)
+- **Perapian Repositori** (`6830efb`): folder pengaturan editor `.idea` dikecualikan dari repositori.
+- **Pemesanan Layanan** (`753b083`, `e6f5aad`, `c5358bd`): pembuatan pesanan dalam satu transaksi (jadwal dikunci lalu berubah menjadi dipesan, data diri disimpan ke profil), riwayat dan detail pesanan milik sendiri, ubah alamat dan pembatalan saat menunggu, perubahan status oleh Admin sesuai urutan, jadwal kembali tersedia saat dibatalkan, serta hapus pesanan yang sudah dibatalkan.
+- **Kelola Pengguna dan Profil** (`48a5c0a`, `c29522e`, `5026ab0`): CRUDS akun oleh Admin (email dan peran tidak dapat diubah, tidak dapat menghapus akun sendiri atau akun yang memiliki pesanan), serta lihat dan ubah profil Pelanggan dengan validasi yang sama seperti form pemesanan.
+
 ## 5. Status Fitur
 | Fitur | Status |
 |---|---|
 | Setup proyek dan basis data | Selesai |
 | Autentikasi (register, login, refresh token, profil, logout) | Selesai |
-| Kelola Layanan | Selesai (aturan tarif terkunci dan hapus layanan yang pernah dipesan diuji bersama fitur Pemesanan) |
+| Kelola Layanan | Selesai |
 | Kelola Terapis | Selesai |
-| Kelola Jadwal | Selesai (aturan ubah dan hapus jadwal yang sudah dipesan diuji bersama fitur Pemesanan) |
-| Pemesanan Layanan | Belum dikerjakan |
-| Kelola Pengguna dan Profil | Belum dikerjakan |
+| Kelola Jadwal | Selesai |
+| Pemesanan Layanan | Selesai |
+| Kelola Pengguna dan Profil | Selesai |
 
 ## 6. Daftar Endpoint
 Format respons: `{ "success": true/false, "message": "...", "data": ... }`
@@ -85,3 +90,18 @@ Format respons: `{ "success": true/false, "message": "...", "data": ... }`
 | POST | `/api/v1/jadwal` | Admin | Tambah jadwal (terapis, tanggal, jam) |
 | PUT | `/api/v1/jadwal/:id` | Admin | Ubah jadwal yang tersedia dan belum pernah dipesan |
 | DELETE | `/api/v1/jadwal/:id` | Admin | Hapus jadwal yang tersedia dan belum pernah dipesan |
+| GET | `/api/v1/pesanan/saya?cari=&status=` | Pelanggan | Riwayat pesanan sendiri |
+| GET | `/api/v1/pesanan?cari=&tanggal=&status=` | Admin | Seluruh pesanan |
+| GET | `/api/v1/pesanan/:id` | Login | Detail pesanan (Pelanggan hanya miliknya) |
+| POST | `/api/v1/pesanan` | Pelanggan | Buat pesanan (layanan, jadwal, data diri) |
+| PUT | `/api/v1/pesanan/:id` | Pelanggan | Ubah alamat dan tautan Google Maps saat menunggu |
+| PATCH | `/api/v1/pesanan/:id/batal` | Pelanggan | Batalkan pesanan menunggu |
+| PATCH | `/api/v1/pesanan/:id/status` | Admin | Ubah status pesanan sesuai urutan |
+| DELETE | `/api/v1/pesanan/:id` | Admin | Hapus pesanan yang dibatalkan |
+| GET | `/api/v1/pengguna?cari=&role=` | Admin | Daftar, pencarian, dan filter pengguna |
+| GET | `/api/v1/pengguna/:id` | Admin | Detail pengguna |
+| POST | `/api/v1/pengguna` | Admin | Tambah akun (email, password, peran, nama) |
+| PUT | `/api/v1/pengguna/:id` | Admin | Ubah nama, nomor WhatsApp, alamat, tautan Google Maps |
+| DELETE | `/api/v1/pengguna/:id` | Admin | Hapus akun |
+| GET | `/api/v1/profil` | Pelanggan | Lihat profil sendiri |
+| PUT | `/api/v1/profil` | Pelanggan | Ubah profil sendiri |
